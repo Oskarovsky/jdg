@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podatki — JDG</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {{template "nav" .}}
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Podatki i terminy</h1>
+        <p class="muted">{{.FormLabel}} · rok {{.Year}}</p>
+      </div>
+      {{if .Flash}}<p class="ok-msg">Zapisano płatność.</p>{{end}}
+    </div>
+
+    <section class="grid stats">
+      <article class="card">
+        <p class="label">Podstawa</p>
+        <p class="big">{{printf "%.2f" .Est.TaxableBase}} zł</p>
+      </article>
+      <article class="card">
+        <p class="label">PIT należny YTD</p>
+        <p class="big">{{printf "%.2f" .Est.PitDueYTD}} zł</p>
+      </article>
+      <article class="card">
+        <p class="label">Efektywna stawka</p>
+        <p class="big">{{printf "%.1f" .Est.EffectiveRate}}%</p>
+      </article>
+      <article class="card">
+        <p class="label">Do odłożenia łącznie</p>
+        <p class="big">{{printf "%.2f" .Est.ReservedTotal}} zł</p>
+      </article>
+    </section>
+    <p class="muted">{{.Est.Explanation}}</p>
+
+    <section class="grid two">
+      <article class="card">
+        <h2>Terminy</h2>
+        <ul class="deadlines">
+          {{range .Deadlines}}
+          <li class="{{if .Urgent}}urgent{{end}}">
+            <div>
+              <strong>{{.Title}}</strong>
+              <span class="muted">{{.DueOn.Format "02.01.2006"}} · {{.DaysLeft}} dni</span>
+            </div>
+            <form method="post" action="/app/taxes/ack">
+              <input type="hidden" name="key" value="{{.Key}}">
+              <button class="btn ghost" type="submit">Odhacz</button>
+            </form>
+          </li>
+          {{else}}
+          <li class="muted">Wszystko odhaczone albo brak w oknie.</li>
+          {{end}}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Dodaj zapłaconą zaliczkę / składkę</h2>
+        <form method="post" action="/app/taxes/pay" class="stack">
+          <label>Rodzaj
+            <select name="kind">
+              <option value="pit">PIT / ryczałt</option>
+              <option value="zus">ZUS</option>
+              <option value="vat">VAT</option>
+              <option value="other">Inne</option>
+            </select>
+          </label>
+          <label>Kwota<input type="number" step="0.01" name="amount" required></label>
+          <label>Data płatności<input type="date" name="paid_on" required></label>
+          <label>Okres (np. 03)<input type="text" name="period_label" placeholder="03"></label>
+          <label>Notatka<input type="text" name="note"></label>
+          <button class="btn" type="submit">Zapisz płatność</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Historia płatności {{.Year}}</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Rodzaj</th><th>Kwota</th><th>Okres</th><th>Notatka</th></tr></thead>
+        <tbody>
+        {{range .Payments}}
+          <tr>
+            <td>{{.PaidOn}}</td>
+            <td>{{.Kind}}</td>
+            <td class="num">{{printf "%.2f" .Amount}}</td>
+            <td>{{.PeriodLabel}}</td>
+            <td>{{.Note}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="5" class="muted">Brak płatności.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    document.querySelector('input[name=paid_on]').valueAsDate = new Date();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{{define "nav"}}
+<header class="top">
+  <a class="brand" href="/app"><b>JDG</b> cashflow</a>
+  <nav>
+    <a href="/app">Dashboard</a>
+    <a href="/app/transactions">Operacje</a>
+    <a href="/app/taxes">Podatki i terminy</a>
+    <a href="/app/settings">Profil JDG</a>
+  </nav>
+  <form method="post" action="/logout"><button type="submit" class="linkish">Wyloguj</button></form>
+</header>
+{{end}}

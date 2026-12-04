@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profil JDG — ustawienia</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {{template "nav" .}}
+  <main class="wrap narrow">
+    <div class="page-head">
+      <h1>Profil JDG</h1>
+      {{if .Flash}}<p class="ok-msg">Zapisano.</p>{{end}}
+    </div>
+    <section class="card">
+      <form method="post" action="/app/settings" class="stack">
+        <label>Nazwa działalności<input type="text" name="business_name" value="{{.Profile.BusinessName}}"></label>
+        <label>NIP<input type="text" name="nip" value="{{.Profile.NIP}}"></label>
+        <label>Forma opodatkowania
+          <select name="tax_form">
+            <option value="ryczalt" {{if eq .Profile.TaxForm "ryczalt"}}selected{{end}}>Ryczałt ewidencjonowany</option>
+            <option value="liniowy" {{if eq .Profile.TaxForm "liniowy"}}selected{{end}}>Podatek liniowy 19%</option>
+            <option value="skala" {{if eq .Profile.TaxForm "skala"}}selected{{end}}>Skala podatkowa</option>
+          </select>
+        </label>
+        <label>Stawka ryczałtu (%)
+          <input type="number" step="0.01" name="ryczalt_rate" value="{{printf "%.2f" .Profile.RyczaltRate}}">
+        </label>
+        <label>Zaliczki PIT
+          <select name="pit_period">
+            <option value="monthly" {{if eq .Profile.PitPeriod "monthly"}}selected{{end}}>Miesięcznie</option>
+            <option value="quarterly" {{if eq .Profile.PitPeriod "quarterly"}}selected{{end}}>Kwartalnie</option>
+          </select>
+        </label>
+        <label>Płatnik VAT?
+          <select name="vat_payer">
+            <option value="1" {{if eq .Profile.VatPayer 1}}selected{{end}}>Tak</option>
+            <option value="0" {{if eq .Profile.VatPayer 0}}selected{{end}}>Nie</option>
+          </select>
+        </label>
+        <label>ZUS społeczne / mc (zł)
+          <input type="number" step="0.01" name="zus_spoleczne_monthly" value="{{printf "%.2f" .Profile.ZusSpoleczneMonthly}}">
+        </label>
+        <label>ZUS zdrowotne / mc (zł)
+          <input type="number" step="0.01" name="zus_zdrowotne_monthly" value="{{printf "%.2f" .Profile.ZusZdrowotneMonthly}}">
+        </label>
+        <label>Bufor bezpieczeństwa (zł)
+          <input type="number" step="0.01" name="safety_buffer" value="{{printf "%.2f" .Profile.SafetyBuffer}}">
+        </label>
+        <p class="muted">Kwoty ZUS ustawiasz ręcznie (duży/mały/preferencyjny). Aplikacja nie zastępuje księgowego — to narzędzie cashflow.</p>
+        <button class="btn" type="submit">Zapisz profil</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

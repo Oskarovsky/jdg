@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operacje — JDG</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {{template "nav" .}}
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Operacje {{.Year}}</h1>
+      {{if .Flash}}<p class="ok-msg">Dodano operację.</p>{{end}}
+    </div>
+
+    <section class="card">
+      <h2>Dodaj przychód / koszt</h2>
+      <form method="post" action="/app/transactions" class="grid-form">
+        <label>Typ
+          <select name="kind">
+            <option value="income">Przychód</option>
+            <option value="expense" selected>Koszt</option>
+          </select>
+        </label>
+        <label>Data
+          <input type="date" name="occurred_on" required>
+        </label>
+        <label>Kwota netto
+          <input type="number" step="0.01" name="amount_net" required>
+        </label>
+        <label>VAT
+          <input type="number" step="0.01" name="vat_amount" value="0">
+        </label>
+        <label>Kategoria
+          <input type="text" name="category" placeholder="usługi / sprzęt / biuro" value="inne">
+        </label>
+        <label>Koszt podatkowy?
+          <select name="tax_deductible">
+            <option value="1" selected>Tak (liniowy/skala)</option>
+            <option value="0">Nie (prywatne / NKUP)</option>
+          </select>
+        </label>
+        <label class="full">Notatka
+          <input type="text" name="note" placeholder="FV/12, opis…">
+        </label>
+        <div class="full"><button class="btn" type="submit">Zapisz</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Lista</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Typ</th><th>Kategoria</th><th>Netto</th><th>VAT</th><th>Podatkowy</th><th>Notatka</th><th></th></tr></thead>
+        <tbody>
+        {{range .Txs}}
+          <tr>
+            <td>{{.OccurredOn}}</td>
+            <td>{{if eq .Kind "income"}}przychód{{else}}koszt{{end}}</td>
+            <td>{{.Category}}</td>
+            <td class="num">{{printf "%.2f" .AmountNet}}</td>
+            <td class="num">{{printf "%.2f" .VatAmount}}</td>
+            <td>{{if eq .Kind "expense"}}{{if eq .TaxDeductible 1}}tak{{else}}nie{{end}}{{else}}—{{end}}</td>
+            <td>{{.Note}}</td>
+            <td>
+              <form method="post" action="/app/transactions/{{.ID}}/delete" onsubmit="return confirm('Usunąć?')">
+                <button class="linkish" type="submit">usuń</button>
+              </form>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="8" class="muted">Brak operacji.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    document.querySelector('input[name=occurred_on]').valueAsDate = new Date();
+  </script>
+</body>
+</html>

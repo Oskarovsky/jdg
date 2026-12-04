@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — JDG</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {{template "nav" .}}
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Cześć{{if .User.Name}}, {{.User.Name}}{{end}}</h1>
+        <p class="muted">{{.Profile.BusinessName}} · {{.FormLabel}}{{if eq .Profile.TaxForm "ryczalt"}} {{printf "%.2f" .Profile.RyczaltRate}}%{{end}} · {{.Year}}</p>
+      </div>
+    </div>
+
+    <section class="grid stats">
+      <article class="card accent">
+        <p class="label">Wolna gotówka</p>
+        <p class="big {{if lt .Est.AvailableCash 0.0}}bad{{end}}">{{printf "%.2f" .Est.AvailableCash}} zł</p>
+        <p class="muted">Saldo {{printf "%.2f" .Est.CashBalance}} − rezerwa {{printf "%.2f" .Est.ReservedTotal}}</p>
+      </article>
+      <article class="card">
+        <p class="label">PIT do odłożenia (YTD)</p>
+        <p class="big">{{printf "%.2f" .Est.PitRemaining}} zł</p>
+        <p class="muted">Należny {{printf "%.2f" .Est.PitDueYTD}} · zapłacono {{printf "%.2f" .Est.PitPaidYTD}}</p>
+      </article>
+      <article class="card">
+        <p class="label">ZUS / mc</p>
+        <p class="big">{{printf "%.2f" .Est.ZusMonthly}} zł</p>
+        <p class="muted">Społeczne + zdrowotne z profilu</p>
+      </article>
+      <article class="card">
+        <p class="label">VAT do zapłaty</p>
+        <p class="big">{{printf "%.2f" .Est.VatRemaining}} zł</p>
+        <p class="muted">{{if .Profile.VatPayer}}Vatowiec{{else}}Bez VAT{{end}}</p>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <h2>Czy mogę to kupić?</h2>
+        <p class="muted">Sprawdza kwotę względem wolnej gotówki (po rezerwie na podatki, ZUS i bufor).</p>
+        <form method="post" action="/app/buy" class="row-form">
+          <label>Kwota brutto / do zapłaty
+            <input type="number" step="0.01" min="0" name="amount" value="{{.BuyAmount}}" placeholder="np. 3499" required>
+          </label>
+          <button class="btn" type="submit">Sprawdź</button>
+        </form>
+        {{if .Buy}}
+        <div class="buy-result {{if .Buy.CanBuy}}ok{{else}}no{{end}}">
+          <strong>{{if .Buy.CanBuy}}Możesz kupić{{else}}Poczekaj / zarób więcej{{end}}</strong>
+          <p>{{.Buy.Message}}</p>
+        </div>
+        {{end}}
+      </article>
+
+      <article class="card">
+        <h2>Najbliższe terminy</h2>
+        {{if .Deadlines}}
+        <ul class="deadlines">
+          {{range .Deadlines}}
+          <li class="{{if .Urgent}}urgent{{end}}">
+            <div>
+              <strong>{{.Title}}</strong>
+              <span class="muted">{{.Description}}</span>
+            </div>
+            <div class="due">
+              <time>{{.DueOn.Format "02.01.2006"}}</time>
+              <span>{{.DaysLeft}} dni</span>
+              {{if gt .AmountHint 0.0}}<span>~{{printf "%.0f" .AmountHint}} zł</span>{{end}}
+            </div>
+          </li>
+          {{end}}
+        </ul>
+        {{else}}
+        <p class="muted">Brak otwartych terminów — albo wszystkie odhaczone.</p>
+        {{end}}
+        <p class="mt"><a href="/app/taxes">Zarządzaj podatkami →</a></p>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <h2>Ostatnie operacje</h2>
+        <a href="/app/transactions">Wszystkie →</a>
+      </div>
+      <table>
+        <thead><tr><th>Data</th><th>Typ</th><th>Kategoria</th><th>Netto</th><th>VAT</th><th>Notatka</th></tr></thead>
+        <tbody>
+        {{range .Txs}}
+          <tr>
+            <td>{{.OccurredOn}}</td>
+            <td>{{if eq .Kind "income"}}<span class="pill ok">przychód</span>{{else}}<span class="pill">koszt</span>{{end}}</td>
+            <td>{{.Category}}</td>
+            <td class="num">{{printf "%.2f" .AmountNet}}</td>
+            <td class="num">{{printf "%.2f" .VatAmount}}</td>
+            <td>{{.Note}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6" class="muted">Brak operacji w {{.Year}}.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+      <p class="muted mt">{{.Est.Explanation}} To szacunek zarządczy — nie zastępuje księgowego ani deklaracji.</p>
+    </section>
+  </main>
+</body>
+</html>

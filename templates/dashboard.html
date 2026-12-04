@@ -41,18 +41,37 @@
 
     <section class="grid two">
       <article class="card">
-        <h2>Czy mogę to kupić?</h2>
-        <p class="muted">Sprawdza kwotę względem wolnej gotówki (po rezerwie na podatki, ZUS i bufor).</p>
-        <form method="post" action="/app/buy" class="row-form">
-          <label>Kwota brutto / do zapłaty
-            <input type="number" step="0.01" min="0" name="amount" value="{{.BuyAmount}}" placeholder="np. 3499" required>
+        <h2>Czy mogę to wrzucić w firmę?</h2>
+        <p class="muted">Ocena pod <strong>PKD</strong> i ryzyko US (KUP / cel firmowy){{if .AIReady}} · AI włączone{{else}} · ocena regułowa (+ AI po kluczu API){{end}}. To nie jest poradnictwo podatkowe.</p>
+        <form method="post" action="/app/buy" class="stack">
+          <label>Co chcesz kupić?
+            <input type="text" name="item" value="{{.BuyItem}}" placeholder="np. MacBook Pro 14, wiertarka SDS, fotel gaming…" required>
           </label>
-          <button class="btn" type="submit">Sprawdź</button>
+          <label>Kwota (opcjonalnie)
+            <input type="number" step="0.01" min="0" name="amount" value="{{.BuyAmount}}" placeholder="np. 3499">
+          </label>
+          <label>Cel firmowy (dlaczego to potrzebne w JDG?)
+            <input type="text" name="purpose" value="{{.BuyPurpose}}" placeholder="np. laptop do projektów dla klientów, narzędzie na budowy…">
+          </label>
+          {{if .Profile.PKDCodes}}<p class="muted">PKD: {{.Profile.PKDCodes}}</p>{{else}}<p class="err">Brak PKD w profilu — <a href="/app/settings">uzupełnij</a>.</p>{{end}}
+          <button class="btn" type="submit">Oceń ryzyko US</button>
         </form>
         {{if .Buy}}
-        <div class="buy-result {{if .Buy.CanBuy}}ok{{else}}no{{end}}">
-          <strong>{{if .Buy.CanBuy}}Możesz kupić{{else}}Poczekaj / zarób więcej{{end}}</strong>
-          <p>{{.Buy.Message}}</p>
+        <div class="buy-result verdict-{{.Buy.Verdict}}">
+          <strong>{{.Buy.Title}}</strong>
+          <p>{{.Buy.Summary}}</p>
+          <p class="muted">Dopasowanie PKD: {{.Buy.PKDFit}} · źródło: {{.Buy.Source}}</p>
+          {{if .Buy.Reasons}}<ul class="verdict-list">{{range .Buy.Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}
+          {{if .Buy.USFlags}}
+          <p><strong>Na co US może zwrócić uwagę</strong></p>
+          <ul class="verdict-list flags">{{range .Buy.USFlags}}<li>{{.}}</li>{{end}}</ul>
+          {{end}}
+          {{if .Buy.Tips}}
+          <p><strong>Jak się zabezpieczyć</strong></p>
+          <ul class="verdict-list">{{range .Buy.Tips}}<li>{{.}}</li>{{end}}</ul>
+          {{end}}
+          {{if .Buy.TaxFormNote}}<p class="muted">{{.Buy.TaxFormNote}}</p>{{end}}
+          {{if .Buy.CashNote}}<p class="muted">Płynność: {{.Buy.CashNote}}</p>{{end}}
         </div>
         {{end}}
       </article>

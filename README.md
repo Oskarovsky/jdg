@@ -22,7 +22,7 @@ Demo: `demo@jdg.pl` / `demo`
 - Profil JDG: forma opodatkowania, stawka ryczałtu, VAT tak/nie, ZUS mc, bufor
 - Operacje: przychody i koszty (netto + VAT, kategoria, NKUP)
 - Dashboard: saldo, **wolna gotówka**, PIT do odłożenia, ZUS, VAT
-- **Czy mogę to kupić?** — check względem wolnej gotówki
+- **Czy mogę to wrzucić w firmę?** — ocena KUP / ryzyka US względem PKD (reguły + opcjonalnie AI)
 - Terminy: ZUS 20., zaliczki PIT, VAT 25. (+ odhaczanie)
 - Rejestr zapłaconych zaliczek/składek
 - **KSeF 2.0**: token (TEST/DEMO/PROD), sync metadanych Subject1/Subject2 → cashflow, import XML FA(3)
@@ -47,6 +47,9 @@ saldo (przychody − koszty − zapłacone PIT/ZUS/VAT)
 | `DB_PATH` | `data/jdg.db` |
 | `SESSION_SECRET` | dev secret |
 | `SECURE_COOKIES` | `0` |
+| `OPENAI_API_KEY` / `LLM_API_KEY` | puste = tylko reguły |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` |
+| `LLM_MODEL` | `gpt-4o-mini` |
 
 ## Deploy (slyk VPS)
 

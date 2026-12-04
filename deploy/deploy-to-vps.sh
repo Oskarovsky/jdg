@@ -42,6 +42,9 @@ SESSION_SECRET=\$secret
 SECURE_COOKIES=1
 ADDR=127.0.0.1:8089
 DB_PATH=/opt/jdg/data/jdg.db
+# Opcjonalnie AI do oceny KUP/US:
+# OPENAI_API_KEY=
+# LLM_MODEL=gpt-4o-mini
 EOF
   chown jdg:jdg '$REMOTE_DIR/jdg.env'
   chmod 600 '$REMOTE_DIR/jdg.env'

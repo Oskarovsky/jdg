@@ -44,11 +44,23 @@ func Open(path string) (*DB, error) {
 		return nil, fmt.Errorf("schema: %w", err)
 	}
 	d := &DB{raw}
+	d.migrate()
 	if err := d.EnsureDemo(); err != nil {
 		_ = raw.Close()
 		return nil, err
 	}
 	return d, nil
+}
+
+func (d *DB) migrate() {
+	// Additive columns for existing SQLite files.
+	alts := []string{
+		`ALTER TABLE profiles ADD COLUMN pkd_codes TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE profiles ADD COLUMN business_desc TEXT NOT NULL DEFAULT ''`,
+	}
+	for _, q := range alts {
+		_, _ = d.Exec(q)
+	}
 }
 
 type User struct {
@@ -70,6 +82,8 @@ type Profile struct {
 	ZusZdrowotneMonthly float64 `db:"zus_zdrowotne_monthly"`
 	SafetyBuffer        float64 `db:"safety_buffer"`
 	YearStartMonth      int     `db:"year_start_month"`
+	PKDCodes            string  `db:"pkd_codes"`
+	BusinessDesc        string  `db:"business_desc"`
 }
 
 func (p Profile) TaxProfile() tax.Profile {
@@ -139,11 +153,11 @@ func (d *DB) SaveProfile(p Profile) error {
 		UPDATE profiles SET
 			business_name=?, nip=?, tax_form=?, ryczalt_rate=?, pit_period=?,
 			vat_payer=?, zus_spoleczne_monthly=?, zus_zdrowotne_monthly=?,
-			safety_buffer=?, year_start_month=?
+			safety_buffer=?, year_start_month=?, pkd_codes=?, business_desc=?
 		WHERE user_id=?`,
 		p.BusinessName, p.NIP, p.TaxForm, p.RyczaltRate, p.PitPeriod,
 		p.VatPayer, p.ZusSpoleczneMonthly, p.ZusZdrowotneMonthly,
-		p.SafetyBuffer, p.YearStartMonth, p.UserID,
+		p.SafetyBuffer, p.YearStartMonth, p.PKDCodes, p.BusinessDesc, p.UserID,
 	)
 	return err
 }

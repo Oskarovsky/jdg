@@ -11,6 +11,7 @@ import (
 	"github.com/Oskarovsky/jdg/internal/config"
 	"github.com/Oskarovsky/jdg/internal/db"
 	"github.com/Oskarovsky/jdg/internal/handlers"
+	"github.com/Oskarovsky/jdg/internal/kup"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -30,11 +31,18 @@ func main() {
 		log.Fatalf("templates: %v", err)
 	}
 
+	ai := kup.NewAIFromEnv()
 	h := &handlers.Handler{
 		DB:     database,
 		Tmpl:   tmpl,
 		Secret: cfg.SessionSecret,
 		Secure: cfg.SecureCookies,
+		AI:     ai,
+	}
+	if ai.Enabled() {
+		log.Printf("KUP AI: włączone (LLM)")
+	} else {
+		log.Printf("KUP AI: wyłączone — ustaw OPENAI_API_KEY lub LLM_API_KEY (działa też ocena regułowa)")
 	}
 
 	r := chi.NewRouter()

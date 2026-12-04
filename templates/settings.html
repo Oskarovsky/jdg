@@ -17,6 +17,12 @@
       <form method="post" action="/app/settings" class="stack">
         <label>Nazwa działalności<input type="text" name="business_name" value="{{.Profile.BusinessName}}"></label>
         <label>NIP<input type="text" name="nip" value="{{.Profile.NIP}}"></label>
+        <label>Kody PKD (po przecinku)
+          <input type="text" name="pkd_codes" value="{{.Profile.PKDCodes}}" placeholder="62.01.Z, 62.02.Z">
+        </label>
+        <label>Opis działalności (dla oceny zakupów)
+          <input type="text" name="business_desc" value="{{.Profile.BusinessDesc}}" placeholder="np. programowanie, utrzymanie systemów…">
+        </label>
         <label>Forma opodatkowania
           <select name="tax_form">
             <option value="ryczalt" {{if eq .Profile.TaxForm "ryczalt"}}selected{{end}}>Ryczałt ewidencjonowany</option>

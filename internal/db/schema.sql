@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS profiles (
   zus_spoleczne_monthly REAL NOT NULL DEFAULT 1600.0,
   zus_zdrowotne_monthly REAL NOT NULL DEFAULT 450.0,
   safety_buffer REAL NOT NULL DEFAULT 2000.0,
-  year_start_month INTEGER NOT NULL DEFAULT 1
+  year_start_month INTEGER NOT NULL DEFAULT 1,
+  pkd_codes TEXT NOT NULL DEFAULT '',
+  business_desc TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS transactions (

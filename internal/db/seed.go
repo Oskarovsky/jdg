@@ -11,6 +11,13 @@ func (d *DB) EnsureDemo() error {
 		return err
 	}
 	if n > 0 {
+		// backfill PKD on older demo profiles
+		_, _ = d.Exec(`UPDATE profiles SET pkd_codes=?, business_desc=?
+			WHERE user_id IN (SELECT id FROM users WHERE email='demo@jdg.pl')
+			  AND (pkd_codes='' OR pkd_codes IS NULL)`,
+			"62.01.Z, 62.02.Z, 63.11.Z",
+			"Usługi programistyczne, utrzymanie systemów, konsultacje IT dla firm.",
+		)
 		return nil
 	}
 	hash, err := HashPassword("demo")
@@ -26,10 +33,13 @@ func (d *DB) EnsureDemo() error {
 	_, err = d.Exec(`
 		INSERT INTO profiles (
 			user_id, business_name, nip, tax_form, ryczalt_rate, pit_period,
-			vat_payer, zus_spoleczne_monthly, zus_zdrowotne_monthly, safety_buffer
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			vat_payer, zus_spoleczne_monthly, zus_zdrowotne_monthly, safety_buffer,
+			pkd_codes, business_desc
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		uid, "Demo Studio IT", "5252445767", "ryczalt", 12.0, "monthly",
 		1, 1600.0, 461.66, 2500.0,
+		"62.01.Z, 62.02.Z, 63.11.Z",
+		"Usługi programistyczne, utrzymanie systemów, konsultacje IT dla firm.",
 	)
 	if err != nil {
 		return err

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/Oskarovsky/jdg/internal/auth"
 	"github.com/Oskarovsky/jdg/internal/db"
+	"github.com/Oskarovsky/jdg/internal/kup"
 	"github.com/Oskarovsky/jdg/internal/tax"
 
 	"github.com/go-chi/chi/v5"
@@ -19,6 +21,7 @@ type Handler struct {
 	Tmpl   *template.Template
 	Secret string
 	Secure bool
+	AI     kup.AIClient
 }
 
 func (h *Handler) render(w http.ResponseWriter, name string, data any) {
@@ -73,7 +76,10 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		"FormLabel": tax.FormLabel(p.TaxForm),
 		"Year":      year,
 		"Buy":       nil,
+		"BuyItem":   "",
 		"BuyAmount": "",
+		"BuyPurpose": "",
+		"AIReady":   h.AI != nil && h.AI.Enabled(),
 	})
 }
 
@@ -81,25 +87,46 @@ func (h *Handler) BuyCheck(w http.ResponseWriter, r *http.Request) {
 	uid, _ := auth.UserID(r.Context())
 	_ = r.ParseForm()
 	amount, _ := strconv.ParseFloat(r.FormValue("amount"), 64)
+	item := r.FormValue("item")
+	purpose := r.FormValue("purpose")
 	u, _ := h.DB.UserByID(uid)
 	p, est, deadlines, err := h.DB.Snapshot(uid)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	check := tax.CanBuy(est, amount)
+	cash := tax.CanBuy(est, amount)
+	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+	defer cancel()
+	verdict := kup.Check(ctx, kup.Profile{
+		BusinessName: p.BusinessName,
+		NIP:          p.NIP,
+		TaxForm:      p.TaxForm,
+		VatPayer:     p.VatPayer == 1,
+		PKD:          kup.SplitPKD(p.PKDCodes),
+		Description:  p.BusinessDesc,
+	}, kup.Request{
+		Item:     item,
+		Amount:   amount,
+		Purpose:  purpose,
+		CashOK:   cash.CanBuy || amount <= 0,
+		CashNote: cash.Message,
+	}, h.AI)
 	year := time.Now().Year()
 	txs, _ := h.DB.ListTransactions(uid, year, 8)
 	h.render(w, "dashboard.html", map[string]any{
-		"User":      u,
-		"Profile":   p,
-		"Est":       est,
-		"Deadlines": deadlines,
-		"Txs":       txs,
-		"FormLabel": tax.FormLabel(p.TaxForm),
-		"Year":      year,
-		"Buy":       &check,
-		"BuyAmount": fmt.Sprintf("%.2f", amount),
+		"User":       u,
+		"Profile":    p,
+		"Est":        est,
+		"Deadlines":  deadlines,
+		"Txs":        txs,
+		"FormLabel":  tax.FormLabel(p.TaxForm),
+		"Year":       year,
+		"Buy":        &verdict,
+		"BuyItem":    item,
+		"BuyAmount":  fmt.Sprintf("%.2f", amount),
+		"BuyPurpose": purpose,
+		"AIReady":    h.AI != nil && h.AI.Enabled(),
 	})
 }
 
@@ -258,6 +285,8 @@ func (h *Handler) SaveSettings(w http.ResponseWriter, r *http.Request) {
 		ZusZdrowotneMonthly: zusZ,
 		SafetyBuffer:        buf,
 		YearStartMonth:      1,
+		PKDCodes:            r.FormValue("pkd_codes"),
+		BusinessDesc:        r.FormValue("business_desc"),
 	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)

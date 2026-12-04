@@ -133,9 +133,12 @@ input, select {
   font: inherit;
 }
 
-.buy-result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; }
-.buy-result.ok { background: var(--accent-soft); color: var(--ok); }
-.buy-result.no { background: #fdeceb; color: var(--bad); }
+.buy-result { margin-top: 14px; padding: 14px 16px; border-radius: 12px; }
+.buy-result.verdict-ok { background: var(--accent-soft); color: var(--ok); }
+.buy-result.verdict-uwaga { background: #fff7ed; color: var(--warn); }
+.buy-result.verdict-ryzyko { background: #fdeceb; color: var(--bad); }
+.verdict-list { margin: 8px 0 0 1.1rem; display: grid; gap: 4px; }
+.verdict-list.flags { color: inherit; }
 
 .deadlines { list-style: none; display: grid; gap: 10px; }
 .deadlines li {

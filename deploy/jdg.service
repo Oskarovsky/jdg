@@ -1,0 +1,27 @@
+[Unit]
+Description=JDG cashflow — wolna gotówka i terminy podatkowe
+Documentation=https://github.com/Oskarovsky/jdg
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jdg
+Group=jdg
+WorkingDirectory=/opt/jdg
+EnvironmentFile=-/opt/jdg/jdg.env
+Environment=ADDR=127.0.0.1:8089
+Environment=DB_PATH=/opt/jdg/data/jdg.db
+Environment=SECURE_COOKIES=1
+ExecStart=/opt/jdg/jdg
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/jdg/data
+
+[Install]
+WantedBy=multi-user.target

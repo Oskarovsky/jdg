@@ -47,6 +47,16 @@ saldo (przychody − koszty − zapłacone PIT/ZUS/VAT)
 | `SESSION_SECRET` | dev secret |
 | `SECURE_COOKIES` | `0` |
 
+## Deploy (slyk VPS)
+
+DNS: `jdg.slyk.pl` **A** → `91.205.75.145`
+
+```bash
+./deploy/deploy-to-vps.sh
+```
+
+Serwis: `jdg.service` · port `127.0.0.1:8089` · nginx + certbot.
+
 ## Dalej
 
 - Import CSV / wyciągu bankowego

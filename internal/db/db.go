@@ -330,3 +330,124 @@ func HashPassword(pw string) (string, error) {
 func CheckPassword(hash, pw string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil
 }
+
+type KSeFSettings struct {
+	UserID     int64  `db:"user_id"`
+	Env        string `db:"env"`
+	TokenEnc   string `db:"token_enc"`
+	Enabled    int    `db:"enabled"`
+	LastSyncAt string `db:"last_sync_at"`
+	LastError  string `db:"last_error"`
+}
+
+type KSeFInvoice struct {
+	ID               int64   `db:"id"`
+	UserID           int64   `db:"user_id"`
+	KSeFNumber       string  `db:"ksef_number"`
+	InvoiceNumber    string  `db:"invoice_number"`
+	Kind             string  `db:"kind"`
+	IssueDate        string  `db:"issue_date"`
+	NetAmount        float64 `db:"net_amount"`
+	VATAmount        float64 `db:"vat_amount"`
+	CounterpartyNIP  string  `db:"counterparty_nip"`
+	CounterpartyName string  `db:"counterparty_name"`
+	TransactionID    *int64  `db:"transaction_id"`
+	CreatedAt        string  `db:"created_at"`
+}
+
+func (d *DB) EnsureKSeFSettings(userID int64) error {
+	_, err := d.Exec(`INSERT OR IGNORE INTO ksef_settings (user_id) VALUES (?)`, userID)
+	return err
+}
+
+func (d *DB) KSeFSettings(userID int64) (*KSeFSettings, error) {
+	if err := d.EnsureKSeFSettings(userID); err != nil {
+		return nil, err
+	}
+	var s KSeFSettings
+	if err := d.Get(&s, `SELECT * FROM ksef_settings WHERE user_id=?`, userID); err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (d *DB) SaveKSeFSettings(s KSeFSettings) error {
+	_, err := d.Exec(`
+		INSERT INTO ksef_settings (user_id, env, token_enc, enabled, last_sync_at, last_error)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(user_id) DO UPDATE SET
+			env=excluded.env,
+			token_enc=CASE WHEN excluded.token_enc='' THEN ksef_settings.token_enc ELSE excluded.token_enc END,
+			enabled=excluded.enabled,
+			last_sync_at=excluded.last_sync_at,
+			last_error=excluded.last_error`,
+		s.UserID, s.Env, s.TokenEnc, s.Enabled, s.LastSyncAt, s.LastError,
+	)
+	return err
+}
+
+func (d *DB) SetKSeFSyncResult(userID int64, at, errMsg string) error {
+	_, err := d.Exec(`UPDATE ksef_settings SET last_sync_at=?, last_error=? WHERE user_id=?`, at, errMsg, userID)
+	return err
+}
+
+func (d *DB) HasKSeFInvoice(userID int64, ksefNumber string) (bool, error) {
+	var n int
+	err := d.Get(&n, `SELECT COUNT(*) FROM ksef_invoices WHERE user_id=? AND ksef_number=?`, userID, ksefNumber)
+	return n > 0, err
+}
+
+func (d *DB) ImportKSeFInvoice(userID int64, inv KSeFInvoice, category string) (created bool, err error) {
+	exists, err := d.HasKSeFInvoice(userID, inv.KSeFNumber)
+	if err != nil {
+		return false, err
+	}
+	if exists {
+		return false, nil
+	}
+	tx, err := d.Beginx()
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	note := inv.InvoiceNumber
+	if inv.CounterpartyName != "" {
+		note += " · " + inv.CounterpartyName
+	}
+	if inv.KSeFNumber != "" {
+		note += " · KSeF " + inv.KSeFNumber
+	}
+	res, err := tx.Exec(`
+		INSERT INTO transactions (user_id, kind, amount_net, vat_amount, category, tax_deductible, occurred_on, note)
+		VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+		userID, inv.Kind, inv.NetAmount, inv.VATAmount, category, inv.IssueDate, note,
+	)
+	if err != nil {
+		return false, err
+	}
+	tid, _ := res.LastInsertId()
+	_, err = tx.Exec(`
+		INSERT INTO ksef_invoices (
+			user_id, ksef_number, invoice_number, kind, issue_date, net_amount, vat_amount,
+			counterparty_nip, counterparty_name, transaction_id
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID, inv.KSeFNumber, inv.InvoiceNumber, inv.Kind, inv.IssueDate, inv.NetAmount, inv.VATAmount,
+		inv.CounterpartyNIP, inv.CounterpartyName, tid,
+	)
+	if err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
+}
+
+func (d *DB) ListKSeFInvoices(userID int64, limit int) ([]KSeFInvoice, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	var rows []KSeFInvoice
+	err := d.Select(&rows, `
+		SELECT * FROM ksef_invoices WHERE user_id=?
+		ORDER BY issue_date DESC, id DESC LIMIT ?`, userID, limit)
+	return rows, err
+}

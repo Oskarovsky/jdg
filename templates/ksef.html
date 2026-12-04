@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KSeF — JDG</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  {{template "nav" .}}
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>KSeF</h1>
+        <p class="muted">Połącz JDG z Krajowym Systemem e-Faktur — sync sprzedaży i zakupów do cashflow.</p>
+      </div>
+    </div>
+
+    {{if .Flash}}<p class="ok-msg">Zapisano ustawienia.</p>{{end}}
+    {{if .SyncMsg}}<p class="ok-msg">{{.SyncMsg}}</p>{{end}}
+    {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+
+    <section class="grid two">
+      <article class="card">
+        <h2>Połączenie</h2>
+        <p class="muted">Token generujesz w <strong>Aplikacji Podatnika KSeF 2.0</strong> (uprawnienie <em>InvoiceRead</em>). NIP bierze się z profilu JDG: <code>{{.Profile.NIP}}</code></p>
+        <form method="post" action="/app/ksef" class="stack">
+          <label>Środowisko
+            <select name="env">
+              <option value="test" {{if eq .KSeF.Env "test"}}selected{{end}}>TEST (api-test)</option>
+              <option value="demo" {{if eq .KSeF.Env "demo"}}selected{{end}}>DEMO</option>
+              <option value="prod" {{if eq .KSeF.Env "prod"}}selected{{end}}>PROD</option>
+            </select>
+          </label>
+          <label>Token KSeF {{if .HasToken}}<span class="pill ok">zapisany</span>{{end}}
+            <input type="password" name="token" placeholder="{{if .HasToken}}•••••••• (zostaw puste = bez zmiany){{else}}wklej token{{end}}" autocomplete="off">
+          </label>
+          <label>Włącz sync
+            <select name="enabled">
+              <option value="1" {{if eq .KSeF.Enabled 1}}selected{{end}}>Tak</option>
+              <option value="0" {{if eq .KSeF.Enabled 0}}selected{{end}}>Nie</option>
+            </select>
+          </label>
+          <button class="btn" type="submit">Zapisz</button>
+        </form>
+        {{if .KSeF.LastSyncAt}}<p class="muted mt">Ostatni sync: {{.KSeF.LastSyncAt}}</p>{{end}}
+        {{if .KSeF.LastError}}<p class="err">Ostatni błąd: {{.KSeF.LastError}}</p>{{end}}
+      </article>
+
+      <article class="card">
+        <h2>Synchronizuj z API</h2>
+        <p class="muted">Pobiera metadane faktur: <strong>Subject1</strong> (sprzedaż → przychód) i <strong>Subject2</strong> (zakup → koszt). Duplikaty po numerze KSeF są pomijane.</p>
+        <form method="post" action="/app/ksef/sync" class="row-form">
+          <label>Okres (dni)
+            <input type="number" name="days" value="90" min="1" max="365">
+          </label>
+          <button class="btn" type="submit" {{if not .HasToken}}disabled title="Najpierw zapisz token"{{end}}>Sync teraz</button>
+        </form>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <h2>Import XML FA(3)</h2>
+        <p class="muted">Bez API — wrzuć plik XML faktury (pobrany z KSeF). Kierunek income/expense wynika z Twojego NIP.</p>
+        <form method="post" action="/app/ksef/upload" enctype="multipart/form-data" class="stack">
+          <label>Plik XML<input type="file" name="xml" accept=".xml,application/xml,text/xml" required></label>
+          <button class="btn ghost" type="submit">Importuj XML</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Zaimportowane z KSeF</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Typ</th><th>Numer</th><th>Kontrahent</th><th>Netto</th><th>VAT</th><th>KSeF</th></tr></thead>
+        <tbody>
+        {{range .Invoices}}
+          <tr>
+            <td>{{.IssueDate}}</td>
+            <td>{{if eq .Kind "income"}}<span class="pill ok">przychód</span>{{else}}<span class="pill">koszt</span>{{end}}</td>
+            <td>{{.InvoiceNumber}}</td>
+            <td>{{.CounterpartyName}} <span class="muted">{{.CounterpartyNIP}}</span></td>
+            <td class="num">{{printf "%.2f" .NetAmount}}</td>
+            <td class="num">{{printf "%.2f" .VATAmount}}</td>
+            <td class="muted" style="font-family:var(--mono);font-size:0.8rem">{{.KSeFNumber}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="7" class="muted">Brak zaimportowanych faktur.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

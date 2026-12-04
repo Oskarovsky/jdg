@@ -56,3 +56,30 @@ CREATE TABLE IF NOT EXISTS deadline_acks (
   acked_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(user_id, deadline_key)
 );
+
+CREATE TABLE IF NOT EXISTS ksef_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  env TEXT NOT NULL DEFAULT 'test',
+  token_enc TEXT NOT NULL DEFAULT '',
+  enabled INTEGER NOT NULL DEFAULT 0,
+  last_sync_at TEXT NOT NULL DEFAULT '',
+  last_error TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS ksef_invoices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ksef_number TEXT NOT NULL,
+  invoice_number TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL,
+  issue_date TEXT NOT NULL,
+  net_amount REAL NOT NULL DEFAULT 0,
+  vat_amount REAL NOT NULL DEFAULT 0,
+  counterparty_nip TEXT NOT NULL DEFAULT '',
+  counterparty_name TEXT NOT NULL DEFAULT '',
+  transaction_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, ksef_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ksef_inv_user ON ksef_invoices(user_id, issue_date);

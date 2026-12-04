@@ -25,6 +25,7 @@ Demo: `demo@jdg.pl` / `demo`
 - **Czy mogę to kupić?** — check względem wolnej gotówki
 - Terminy: ZUS 20., zaliczki PIT, VAT 25. (+ odhaczanie)
 - Rejestr zapłaconych zaliczek/składek
+- **KSeF 2.0**: token (TEST/DEMO/PROD), sync metadanych Subject1/Subject2 → cashflow, import XML FA(3)
 - Seed demo z przykładowymi fakturami
 
 ## Jak liczona jest „wolna gotówka”
@@ -57,9 +58,20 @@ DNS: `jdg.slyk.pl` **A** → `91.205.75.145`
 
 Serwis: `jdg.service` · port `127.0.0.1:8089` · nginx + certbot.
 
+## KSeF — jak podłączyć
+
+1. Uzupełnij **NIP** w Profilu JDG (musi być zgodny z kontekstem tokenu).
+2. W Aplikacji Podatnika KSeF 2.0 wygeneruj **token** z uprawnieniem odczytu faktur (`InvoiceRead`).
+3. W `/app/ksef` wybierz środowisko (zacznij od TEST/DEMO), wklej token, zapisz.
+4. Kliknij **Sync teraz** — sprzedaż → przychody, zakup → koszty (dedupe po numerze KSeF).
+5. Alternatywa bez API: **Import XML FA(3)**.
+
+Auth: `POST /auth/challenge` → RSA-OAEP(`token|timestampMs`) → `/auth/ksef-token` → redeem → `POST /invoices/query/metadata`.
+
 ## Dalej
 
 - Import CSV / wyciągu bankowego
 - Przypomnienia e-mail/push przed terminami
 - Lepszy model składki zdrowotnej (zamiast kwoty stałej)
 - Eksport do księgowego (JPK-light / PDF)
+- Automatyczny cron sync KSeF + wysyłka FA(3) (sesja online)

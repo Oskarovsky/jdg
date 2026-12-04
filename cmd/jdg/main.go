@@ -62,6 +62,10 @@ func main() {
 		r.Post("/app/taxes/ack", h.AckDeadline)
 		r.Get("/app/settings", h.SettingsPage)
 		r.Post("/app/settings", h.SaveSettings)
+		r.Get("/app/ksef", h.KSeFPage)
+		r.Post("/app/ksef", h.SaveKSeF)
+		r.Post("/app/ksef/sync", h.SyncKSeF)
+		r.Post("/app/ksef/upload", h.UploadKSeFXML)
 	})
 
 	log.Printf("JDG cashflow → http://%s  (demo@jdg.pl / demo)", cfg.Addr)

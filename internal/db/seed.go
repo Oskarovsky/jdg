@@ -69,5 +69,9 @@ func (d *DB) EnsureDemo() error {
 		uid, fmt.Sprintf("%04d-02-20", year),
 		uid, fmt.Sprintf("%04d-02-25", year),
 	)
+	if err != nil {
+		return err
+	}
+	_, err = d.Exec(`INSERT INTO ksef_settings (user_id, env, enabled) VALUES (?, 'test', 0)`, uid)
 	return err
 }
